@@ -1,37 +1,30 @@
 job "nomad-state-metrics" {
-  # Use "system" to run one instance per client node.
-  # Change to "service" with count = 1 for a single centralized exporter.
-  type = "system"
+  # Run a single instance. Every exporter polls the whole cluster, so more
+  # than one just multiplies API load and duplicates series.
+  type = "service"
 
   group "exporter" {
+    count = 1
+
     network {
-      port "metrics" {
-        static = 9441
-      }
-      port "telemetry" {
-        static = 9442
-      }
+      port "metrics" {}
+      port "telemetry" {}
     }
 
     task "nomad-state-metrics" {
       driver = "docker"
 
       config {
-        image = "ghcr.io/bhope/nomad-state-metrics:latest"
+        image = "ghcr.io/bhope/nomad-state-metrics:v0.1.7"
         ports = ["metrics", "telemetry"]
 
         args = [
           "-nomad-address", "http://${attr.unique.network.ip-address}:4646",
-          "-port", "9441",
-          "-telemetry-port", "9442",
+          "-port", "${NOMAD_PORT_metrics}",
+          "-telemetry-port", "${NOMAD_PORT_telemetry}",
           "-poll-interval", "30s",
           "-log-level", "info",
         ]
-      }
-
-      # Allow the exporter to reach the local Nomad agent.
-      env {
-        NOMAD_ADDR = "http://${attr.unique.network.ip-address}:4646"
       }
 
       resources {

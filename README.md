@@ -61,6 +61,8 @@ All configuration is via CLI flags. Environment variables supported by the Nomad
 | Flag | Default | Description |
 |---|---|---|
 | -nomad-address | http://localhost:4646 | Nomad API address |
+| -task-api | false | Connect through the Nomad Task API socket in NOMAD_TASK_API_UDS instead of -nomad-address. Needs a workload identity token in NOMAD_TOKEN |
+| -job-status-filter | | Comma-separated job statuses to export, e.g. running,pending. Empty exports all jobs |
 | -port | 9441 | Port to serve Nomad state metrics on (/metrics) |
 | -telemetry-port | 9442 | Port to serve self-metrics (/metrics) and health check (/healthz) on |
 | -poll-interval | 30s | Interval between Nomad API polls. Accepts Go duration strings: 10s, 1m, etc. |
@@ -156,13 +158,11 @@ See [examples/alerting-rules.yml](examples/alerting-rules.yml) for a ready-to-us
 
 ## Deploying on Nomad
 
-See [examples/nomad-job.hcl](examples/nomad-job.hcl) for a Nomad job spec that runs nomad-state-metrics as a system job on your cluster.
+See [examples/nomad-job.hcl](examples/nomad-job.hcl) for a Nomad job spec that runs a single exporter as a service job.
 
-Using the system scheduler ensures one exporter instance per client node, which works well when Prometheus uses node-level service discovery. Switch to service with count = 1 if you prefer a single centralized exporter instance.
+Run one instance per cluster. Each exporter polls the full cluster state, so running one per node only adds API load and gives Prometheus duplicate series.
 
-The job exposes:
-- Port 9441: scrape target for Prometheus (Nomad state metrics)
-- Port 9442: health check endpoint (/healthz) for Nomad service checks
+The job uses dynamic ports and registers a nomad-state-metrics service on the metrics port for Prometheus to discover. The telemetry port serves /healthz for the service check.
 
 ---
 
