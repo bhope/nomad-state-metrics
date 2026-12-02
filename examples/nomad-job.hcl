@@ -15,7 +15,7 @@ job "nomad-state-metrics" {
       driver = "docker"
 
       config {
-        image = "ghcr.io/bhope/nomad-state-metrics:v0.1.7"
+        image = "ghcr.io/bhope/nomad-state-metrics:v0.1.8"
         ports = ["metrics", "telemetry"]
 
         args = [
