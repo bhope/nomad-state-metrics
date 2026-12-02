@@ -65,13 +65,14 @@ All configuration is via CLI flags. Environment variables supported by the Nomad
 | -telemetry-port | 9442 | Port to serve self-metrics (/metrics) and health check (/healthz) on |
 | -poll-interval | 30s | Interval between Nomad API polls. Accepts Go duration strings: 10s, 1m, etc. |
 | -log-level | info | Log level. One of: debug, info, warn, error |
+| -version | | Print the version and exit |
 
 ### Two-port design
 
 nomad-state-metrics intentionally separates concerns across two ports:
 
 - **:9441/metrics**: Nomad object state metrics only. Add this as a Prometheus scrape target.
-- **:9442/metrics**: Go runtime and process metrics for the exporter itself (goroutines, GC, memory).
+- **:9442/metrics**: Go runtime and process metrics for the exporter itself (goroutines, GC, memory), plus nomad_state_metrics_build_info{version,goversion}.
 - **:9442/healthz**: Returns HTTP 200 when the process is alive. Use for liveness probes.
 
 ---
