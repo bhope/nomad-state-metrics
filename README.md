@@ -165,6 +165,22 @@ The job exposes:
 
 ---
 
+## OpenTelemetry Collector
+
+If your backend takes OTLP rather than Prometheus scrapes, run the metrics through an OpenTelemetry Collector. The prometheus receiver can scrape nomad-state-metrics alongside Nomad's own /v1/metrics so job, allocation and node state ends up next to agent telemetry.
+
+See [examples/otel-collector.yaml](examples/otel-collector.yaml) for an example config. Nomad only serves Prometheus format when telemetry has prometheus_metrics enabled:
+
+```hcl
+telemetry {
+  prometheus_metrics = true
+}
+```
+
+Every allocation produces several series, so on large clusters keep an eye on series count if your backend bills per series.
+
+---
+
 ## Contributing
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started and [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
