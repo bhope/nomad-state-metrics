@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # api is its own module, dependabot resolves it against hashicorp/nomad
+      - dependency-name: github.com/hashicorp/nomad/api
     groups:
       go-deps:
         patterns:

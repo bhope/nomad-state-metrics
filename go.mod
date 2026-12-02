@@ -3,7 +3,7 @@ module github.com/bhope/nomad-state-metrics
 go 1.27.3
 
 require (
-	github.com/hashicorp/nomad/api v0.0.0-20261105144059-e77c361fd055
+	github.com/hashicorp/nomad/api v0.0.0-20261130103858-e69216abad09
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
 )
