@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -23,6 +24,8 @@ import (
 	"github.com/bhope/nomad-state-metrics/internal/store"
 )
 
+var version = "dev"
+
 func main() {
 	var (
 		nomadAddr       = flag.String("nomad-address", "http://localhost:4646", "Nomad API address (ignored when -task-api is set)")
@@ -32,8 +35,14 @@ func main() {
 		telemetryPort   = flag.Int("telemetry-port", 9442, "Port to serve self-metrics and /healthz on")
 		pollInterval    = flag.Duration("poll-interval", 30*time.Second, "Interval between Nomad API polls")
 		logLevel        = flag.String("log-level", "info", "Log level (debug, info, warn, error)")
+		showVersion     = flag.Bool("version", false, "Print version and exit")
 	)
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Println(version)
+		return
+	}
 
 	var level slog.Level
 	if err := level.UnmarshalText([]byte(*logLevel)); err != nil {
@@ -77,10 +86,18 @@ func main() {
 	stateRegistry.MustRegister(collector.New(nomadStore, logger))
 
 	// Telemetry registry: Go runtime and process metrics.
+	buildInfo := prometheus.NewGauge(prometheus.GaugeOpts{
+		Name:        "nomad_state_metrics_build_info",
+		Help:        "Build information about nomad-state-metrics; always 1.",
+		ConstLabels: prometheus.Labels{"version": version, "goversion": runtime.Version()},
+	})
+	buildInfo.Set(1)
+
 	telemetryRegistry := prometheus.NewRegistry()
 	telemetryRegistry.MustRegister(
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
+		buildInfo,
 	)
 
 	stateMux := http.NewServeMux()
@@ -112,28 +129,29 @@ func main() {
 	go nomadStore.Run(ctx)
 
 	// Start both HTTP servers.
+	serveErr := make(chan error, 2)
 	go func() {
 		slog.Info("serving Nomad state metrics", "port", *port)
 		if err := stateServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			slog.Error("state metrics server exited", "error", err)
-			cancel()
+			serveErr <- fmt.Errorf("state metrics server: %w", err)
 		}
 	}()
 	go func() {
 		slog.Info("serving telemetry and healthz", "port", *telemetryPort)
 		if err := telemetryServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			slog.Error("telemetry server exited", "error", err)
-			cancel()
+			serveErr <- fmt.Errorf("telemetry server: %w", err)
 		}
 	}()
 
-	// Block until a signal or a server error cancels the context.
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
+	exitCode := 0
 	select {
 	case s := <-sig:
 		slog.Info("received signal, shutting down", "signal", s)
-	case <-ctx.Done():
+	case err := <-serveErr:
+		slog.Error("server exited", "error", err)
+		exitCode = 1
 	}
 
 	cancel()
@@ -145,4 +163,5 @@ func main() {
 	_ = telemetryServer.Shutdown(shutdownCtx)
 
 	slog.Info("shutdown complete")
+	os.Exit(exitCode)
 }
