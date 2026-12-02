@@ -57,6 +57,10 @@ func TestDeploymentCollector_Status(t *testing.T) {
 		status string
 	}{
 		{"running"},
+		{"paused"},
+		{"pending"},
+		{"blocked"},
+		{"unblocking"},
 		{"successful"},
 		{"cancelled"},
 		{"failed"},

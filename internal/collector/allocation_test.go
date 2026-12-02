@@ -70,6 +70,7 @@ func TestAllocCollector_ClientStatus(t *testing.T) {
 		{"complete"},
 		{"failed"},
 		{"lost"},
+		{"unknown"},
 	}
 
 	for _, tt := range tests {

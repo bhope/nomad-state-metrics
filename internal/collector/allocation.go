@@ -52,7 +52,7 @@ var (
 )
 
 // allocClientStatuses is the fixed set of client statuses emitted by nomad_allocation_status.
-var allocClientStatuses = []string{"pending", "running", "complete", "failed", "lost"}
+var allocClientStatuses = []string{"pending", "running", "complete", "failed", "lost", "unknown"}
 
 // allocDesiredStatuses is the fixed set of desired statuses emitted by nomad_allocation_desired_status.
 var allocDesiredStatuses = []string{"run", "stop", "evict"}

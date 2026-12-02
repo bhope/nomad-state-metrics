@@ -96,7 +96,7 @@ All metrics are Gauge type. Status metrics use a binary encoding: for each possi
 
 | Metric Name | Labels | Description |
 |---|---|---|
-| nomad_allocation_status | job_id, namespace, task_group, alloc_id, node_id, status | Binary gauge for allocation client status. status is one of: pending, running, complete, failed, lost. |
+| nomad_allocation_status | job_id, namespace, task_group, alloc_id, node_id, status | Binary gauge for allocation client status. status is one of: pending, running, complete, failed, lost, unknown. |
 | nomad_allocation_desired_status | job_id, namespace, task_group, alloc_id, desired_status | Binary gauge for allocation desired status. desired_status is one of: run, stop, evict. |
 | nomad_allocation_health | job_id, namespace, task_group, alloc_id | Deployment health: 1 = healthy, 0 = unhealthy, -1 = unknown (not yet evaluated). |
 | nomad_allocation_restart_count | job_id, namespace, task_group, alloc_id, task_name | Total number of restarts for a task within an allocation. |
@@ -125,7 +125,7 @@ All metrics are Gauge type. Status metrics use a binary encoding: for each possi
 
 | Metric Name | Labels | Description |
 |---|---|---|
-| nomad_deployment_status | deployment_id, job_id, namespace, status | Binary gauge for deployment status. status is one of: running, successful, cancelled, failed. |
+| nomad_deployment_status | deployment_id, job_id, namespace, status | Binary gauge for deployment status. status is one of: running, paused, pending, blocked, unblocking, successful, cancelled, failed. |
 | nomad_deployment_task_group_desired | deployment_id, job_id, namespace, task_group | Desired number of allocations for a task group in a deployment. |
 | nomad_deployment_task_group_placed | deployment_id, job_id, namespace, task_group | Number of placed allocations for a task group in a deployment. |
 | nomad_deployment_task_group_healthy | deployment_id, job_id, namespace, task_group | Number of healthy allocations for a task group in a deployment. |
