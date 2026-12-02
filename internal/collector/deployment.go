@@ -52,7 +52,7 @@ var (
 )
 
 // deploymentStatuses is the fixed set of statuses emitted by nomad_deployment_status.
-var deploymentStatuses = []string{"running", "successful", "cancelled", "failed"}
+var deploymentStatuses = []string{"running", "paused", "pending", "blocked", "unblocking", "successful", "cancelled", "failed"}
 
 type deploymentMetricCollector struct {
 	store  deploymentLister
