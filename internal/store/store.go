@@ -42,7 +42,7 @@ func New(client *nomadapi.Client, pollInterval time.Duration, logger *slog.Logge
 // Run blocks, polling Nomad on each tick until ctx is cancelled.
 // It performs an initial poll immediately before entering the ticker loop.
 func (s *NomadStore) Run(ctx context.Context) {
-	s.poll()
+	s.poll(ctx)
 
 	ticker := time.NewTicker(s.pollInterval)
 	defer ticker.Stop()
@@ -50,15 +50,18 @@ func (s *NomadStore) Run(ctx context.Context) {
 	for {
 		select {
 		case <-ticker.C:
-			s.poll()
+			s.poll(ctx)
 		case <-ctx.Done():
 			return
 		}
 	}
 }
 
-func (s *NomadStore) poll() {
-	q := &nomadapi.QueryOptions{Namespace: "*"}
+func (s *NomadStore) poll(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, s.pollInterval)
+	defer cancel()
+
+	q := (&nomadapi.QueryOptions{Namespace: "*"}).WithContext(ctx)
 
 	if jobs, _, err := s.client.Jobs().List(q); err != nil {
 		s.logger.Error("poll: failed to list jobs", "error", err)
@@ -85,7 +88,9 @@ func (s *NomadStore) poll() {
 		s.mu.Unlock()
 	}
 
-	if nodes, _, err := s.client.Nodes().List(nil); err != nil {
+	if nodes, _, err := s.client.Nodes().List((&nomadapi.QueryOptions{
+		Params: map[string]string{"resources": "true"},
+	}).WithContext(ctx)); err != nil {
 		s.logger.Error("poll: failed to list nodes", "error", err)
 	} else {
 		s.mu.Lock()
@@ -93,7 +98,7 @@ func (s *NomadStore) poll() {
 		s.mu.Unlock()
 	}
 
-	s.pollServers()
+	s.pollServers(ctx)
 
 	if deploys, _, err := s.client.Deployments().List(q); err != nil {
 		s.logger.Error("poll: failed to list deployments", "error", err)
@@ -112,8 +117,8 @@ func (s *NomadStore) poll() {
 	}
 }
 
-func (s *NomadStore) pollServers() {
-	members, err := s.client.Agent().Members()
+func (s *NomadStore) pollServers(ctx context.Context) {
+	members, err := s.client.Agent().MembersOpts((&nomadapi.QueryOptions{}).WithContext(ctx))
 	if err != nil {
 		s.logger.Error("poll: failed to list server members", "error", err)
 		return
@@ -127,8 +132,9 @@ func (s *NomadStore) pollServers() {
 			continue
 		}
 		seen[region] = struct{}{}
-		leader, err := s.client.Status().RegionLeader(region)
-		if err != nil {
+		var leader string
+		q := (&nomadapi.QueryOptions{Region: region}).WithContext(ctx)
+		if _, err := s.client.Raw().Query("/v1/status/leader", &leader, q); err != nil {
 			s.logger.Error("poll: failed to get region leader", "region", region, "error", err)
 			continue
 		}
